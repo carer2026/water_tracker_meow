@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>像素風貓狗上班喝水紀錄器</title>
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: 'Courier New', 'Microsoft JhengHei', sans-serif;
+    background-color: #7ec8ff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 遊戲主容器：針對電腦螢幕適度加寬加高 */
+  .game-container {
+    position: relative;
+    width: 100%;
+    max-width: 580px;
+    height: 700px;
+    background: linear-gradient(180deg, #6ec4ff 0%, #a8deff 70%, #68c151 70%, #52a63d 100%);
+    border: 6px solid #2c2137;
+    border-radius: 16px;
+    box-shadow: 0 10px 0 #2c2137;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0 22px 20px 22px;
+  }
+
+  /* 頂部進度面板：貼齊最上方，保留完整藍天給太陽與雲朵 */
+  .header {
+    position: relative;
+    z-index: 10;
+    background: #fff9e6;
+    border: 4px solid #2c2137;
+    border-top: none;
+    border-radius: 0 0 14px 14px;
+    padding: 12px 16px;
+    text-align: center;
+    box-shadow: 0 5px 0 #2c2137;
+  }
+
+  .title {
+    font-size: 21px;
+    font-weight: 900;
+    color: #2c2137;
+    margin: 0 0 6px 0;
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 16px;
+    font-weight: bold;
+    color: #1f6feb;
+  }
+
+  .stats span.highlight {
+    font-size: 23px;
+    color: #e84a5f;
+  }
+
+  .bonus-badge {
+    display: none;
+    margin-top: 6px;
+    background: #ffd166;
+    color: #2c2137;
+    font-size: 13px;
+    font-weight: bold;
+    padding: 3px 10px;
+    border: 2px solid #2c2137;
+    border-radius: 6px;
+  }
+
+  /* 經典像素光芒放射太陽：可點擊互動出現笑臉 */
+  .sun {
+    position: absolute;
+    top: 102px;
+    right: 24px;
+    width: 84px;
+    height: 84px;
+    animation: pulseSun 2.4s ease-in-out infinite alternate;
+    z-index: 5;
+    cursor: pointer;
+    transition: filter 0.2s ease;
+  }
+
+  .sun:hover {
+    filter: drop-shadow(0 0 8px rgba(255, 224, 66, 0.85));
+  }
+
+  .sun-spin {
+    animation: sunSpinAnim 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes pulseSun {
+    from { transform: scale(0.96); }
+    to { transform: scale(1.06); }
+  }
+
+  @keyframes sunSpinAnim {
+    0% { transform: scale(1) rotate(0deg); }
+    50% { transform: scale(1.22) rotate(180deg); }
+    100% { transform: scale(1) rotate(360deg); }
+  }
+
+  /* 階梯鋸齒像素白雲：可點擊掉金幣或飛出小鳥 */
+  .cloud {
+    position: absolute;
+    opacity: 0.96;
+    z-index: 5;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+  }
+
+  .cloud:hover {
+    filter: brightness(1.05) drop-shadow(0 3px 0 rgba(44, 33, 55, 0.25));
+  }
+
+  .cloud-1 {
+    top: 112px;
+    left: -130px;
+    animation: floatCloud 48s linear infinite;
+  }
+
+  .cloud-2 {
+    top: 174px;
+    left: -150px;
+    animation: floatCloud 64s linear infinite 16s;
+  }
+
+  @keyframes floatCloud {
+    0% { transform: translateX(-140px); }
+    100% { transform: translateX(740px); }
+  }
+
+  /* 雲朵掉落金幣動畫 */
+  .sky-coin {
+    position: absolute;
+    z-index: 15;
+    pointer-events: none;
+    animation: coinDropAnim 1.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  }
+
+  @keyframes coinDropAnim {
+    0% { transform: translateY(0) scale(0.7); opacity: 1; }
+    20% { transform: translateY(-18px) scale(1.1); opacity: 1; }
+    85% { transform: translateY(230px) scale(1); opacity: 1; }
+    100% { transform: translateY(260px) scale(0.8); opacity: 0; }
+  }
+
+  /* 雲朵飛出小鳥動畫 */
+  .sky-bird {
+    position: absolute;
+    z-index: 15;
+    pointer-events: none;
+    animation: birdFlyAnim 1.7s ease-out forwards;
+  }
+
+  @keyframes birdFlyAnim {
+    0% { transform: translate(0, 0) scale(0.7); opacity: 1; }
+    30% { transform: translate(65px, -36px) scale(1.05); opacity: 1; }
+    65% { transform: translate(155px, -16px) scale(1); opacity: 1; }
+    100% { transform: translate(260px, -68px) scale(0.9); opacity: 0; }
+  }
+
+  /* 草地搖擺小花 */
+  .flowers {
+    position: absolute;
+    bottom: 132px;
+    left: 0;
+    width: 100%;
+    display: flex;
+    justify-content: space-around;
+    pointer-events: none;
+    z-index: 4;
+  }
+
+  .flower {
+    font-size: 22px;
+    animation: swayFlower 2.2s ease-in-out infinite alternate;
+  }
+  .flower:nth-child(2) { animation-delay: 0.5s; }
+  .flower:nth-child(3) { animation-delay: 1s; }
+  .flower:nth-child(4) { animation-delay: 1.5s; }
+
+  @keyframes swayFlower {
+    from { transform: rotate(-8deg); }
+    to { transform: rotate(8deg); }
+  }
+
+  /* 中央互動舞台 */
+  .stage {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-end;
+    padding-bottom: 34px;
+    pointer-events: none;
+  }
+
+  .pet-wrapper, .cup-area {
+    pointer-events: auto;
+  }
+
+  .pet-wrapper {
+    position: relative;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.1s ease;
+  }
+
+  .pet-wrapper:hover {
+    transform: scale(1.03);
+  }
+
+  .pet-jump {
+    animation: jumpAnim 0.45s ease;
+  }
+
+  @keyframes jumpAnim {
+    0% { transform: translateY(0); }
+    40% { transform: translateY(-30px); }
+    70% { transform: translateY(-8px); }
+    100% { transform: translateY(0); }
+  }
+
+  .heart-bubble {
+    position: absolute;
+    top: -42px;
+    font-size: 16px;
+    font-weight: 900;
+    color: #2c2137;
+    background: #ffffff;
+    border: 2px solid #2c2137;
+    border-radius: 10px;
+    padding: 3px 10px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 2px 0 #2c2137;
+  }
+
+  .heart-float {
+    animation: floatHeart 0.9s ease-out forwards;
+  }
+
+  @keyframes floatHeart {
+    0% { opacity: 1; transform: translateY(4px) scale(0.85); }
+    25% { opacity: 1; transform: translateY(-10px) scale(1.05); }
+    100% { opacity: 0; transform: translateY(-28px) scale(1); }
+  }
+
+  /* 1/4 刻度水杯 */
+  .cup-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+
+  .cup {
+    position: relative;
+    width: 88px;
+    height: 124px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 5px solid #2c2137;
+    border-top: none;
+    border-radius: 0 0 12px 12px;
+    overflow: hidden;
+  }
+
+  .water-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 0%;
+    background: #38b6ff;
+    border-top: 4px solid #8ce0ff;
+    transition: height 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .tick {
+    position: absolute;
+    left: 0;
+    width: 20px;
+    height: 4px;
+    background: #2c2137;
+    z-index: 5;
+  }
+  .tick-1 { bottom: 25%; }
+  .tick-2 { bottom: 50%; }
+  .tick-3 { bottom: 75%; }
+
+  .cup-text {
+    margin-top: 8px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #2c2137;
+  }
+
+  /* 底部控制區 */
+  .controls {
+    position: relative;
+    z-index: 10;
+    background: #fff9e6;
+    border: 4px solid #2c2137;
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 5px 0 #2c2137;
+  }
+
+  .btn-main {
+    background: #38b6ff;
+    color: #ffffff;
+    border: 4px solid #2c2137;
+    border-radius: 8px;
+    padding: 13px;
+    font-family: inherit;
+    font-size: 18px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #2c2137;
+    text-shadow: 2px 2px 0 #2c2137;
+  }
+
+  .btn-main:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #2c2137;
+  }
+
+  .btn-sub-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn-sub {
+    flex: 1;
+    background: #f4f1de;
+    color: #2c2137;
+    border: 3px solid #2c2137;
+    border-radius: 8px;
+    padding: 9px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #2c2137;
+  }
+
+  .btn-sub:active {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 #2c2137;
+  }
+
+  .btn-reset {
+    background: #ffb4a2;
+  }
+
+  /* 達標慶祝彈窗 */
+  .celebration-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(44, 33, 55, 0.85);
+    z-index: 50;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .celebration-card {
+    background: #fff9e6;
+    border: 5px solid #2c2137;
+    border-radius: 16px;
+    padding: 24px 18px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 0 #ffd166;
+    animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  @keyframes popIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .mission-title {
+    font-size: 24px;
+    font-weight: 900;
+    color: #e84a5f;
+    margin: 0 0 10px 0;
+    line-height: 1.4;
+  }
+
+  .mission-sub {
+    font-size: 15px;
+    font-weight: bold;
+    color: #2c2137;
+    margin-bottom: 16px;
+    line-height: 1.5;
+  }
+
+  .modal-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* 彩帶粒子 */
+  .confetti {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    top: -10px;
+    z-index: 60;
+    pointer-events: none;
+    animation: fallConfetti 2.5s linear forwards;
+  }
+
+  @keyframes fallConfetti {
+    to { transform: translateY(720px) rotate(720deg); }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container" id="gameContainer">
+  <!-- 頂部進度面板（置頂設計，不遮擋下方太陽與雲朵） -->
+  <div class="header">
+    <h1 class="title">🐾 上班喝水大作戰</h1>
+    <div class="stats">
+      <div>今日累計：<span class="highlight" id="totalText">0</span> ml</div>
+      <div>目標：2000 ml</div>
+    </div>
+    <div class="bonus-badge" id="bonusBadge">👑 今日任務已達成！持續補水中</div>
+  </div>
+
+  <!-- 經典像素光芒放射太陽（點擊出現像素笑臉與旋轉動畫） -->
+  <div class="sun" id="sunEl" onclick="sunInteract()" title="點點太陽">
+    <svg width="84" height="84" viewBox="0 0 24 24" shape-rendering="crispEdges">
+      <!-- 上下左右直線光芒 -->
+      <rect x="11" y="1" width="2" height="4" fill="#ffe042"/>
+      <rect x="11" y="19" width="2" height="4" fill="#ffe042"/>
+      <rect x="1" y="11" width="4" height="2" fill="#ffe042"/>
+      <rect x="19" y="11" width="4" height="2" fill="#ffe042"/>
+      <!-- 四個斜角直線像素光芒 -->
+      <rect x="3" y="3" width="2" height="2" fill="#ffe042"/>
+      <rect x="5" y="5" width="2" height="2" fill="#ffe042"/>
+      <rect x="19" y="3" width="2" height="2" fill="#ffe042"/>
+      <rect x="17" y="5" width="2" height="2" fill="#ffe042"/>
+      <rect x="3" y="19" width="2" height="2" fill="#ffe042"/>
+      <rect x="5" y="17" width="2" height="2" fill="#ffe042"/>
+      <rect x="19" y="19" width="2" height="2" fill="#ffe042"/>
+      <rect x="17" y="17" width="2" height="2" fill="#ffe042"/>
+      <!-- 像素圓形太陽主體 -->
+      <rect x="9" y="7" width="6" height="10" fill="#ffd426"/>
+      <rect x="7" y="9" width="10" height="6" fill="#ffd426"/>
+      <rect x="8" y="8" width="8" height="8" fill="#ffe869"/>
+      <!-- 隱藏的像素笑臉（點擊太陽時顯示） -->
+      <g id="sunFace" style="display: none;">
+        <!-- 瞇瞇眼 -->
+        <rect x="9" y="10" width="2" height="1" fill="#2c2137"/>
+        <rect x="13" y="10" width="2" height="1" fill="#2c2137"/>
+        <!-- 可愛紅暈 -->
+        <rect x="8" y="12" width="1" height="1" fill="#ff6b6b"/>
+        <rect x="15" y="12" width="1" height="1" fill="#ff6b6b"/>
+        <!-- 開心微笑嘴巴 -->
+        <rect x="10" y="13" width="1" height="1" fill="#2c2137"/>
+        <rect x="11" y="14" width="2" height="1" fill="#2c2137"/>
+        <rect x="13" y="13" width="1" height="1" fill="#2c2137"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- 階梯像素白雲 1（點擊掉落金幣或飛出小鳥） -->
+  <div class="cloud cloud-1" onclick="cloudInteract(event)" title="點點雲朵">
+    <svg width="112" height="48" viewBox="0 0 28 12" shape-rendering="crispEdges">
+      <!-- 淺藍像素底部陰影 -->
+      <rect x="2" y="9" width="24" height="2" fill="#cbe8ff"/>
+      <rect x="4" y="11" width="20" height="1" fill="#cbe8ff"/>
+      <!-- 階梯狀純白像素雲體 -->
+      <rect x="8" y="2" width="6" height="2" fill="#ffffff"/>
+      <rect x="6" y="4" width="14" height="2" fill="#ffffff"/>
+      <rect x="3" y="6" width="22" height="2" fill="#ffffff"/>
+      <rect x="1" y="8" width="26" height="2" fill="#ffffff"/>
+    </svg>
+  </div>
+
+  <!-- 階梯像素白雲 2（點擊掉落金幣或飛出小鳥） -->
+  <div class="cloud cloud-2" onclick="cloudInteract(event)" title="點點雲朵">
+    <svg width="88" height="40" viewBox="0 0 22 10" shape-rendering="crispEdges">
+      <!-- 淺藍像素底部陰影 -->
+      <rect x="2" y="7" width="18" height="2" fill="#cbe8ff"/>
+      <!-- 階梯狀純白像素雲體 -->
+      <rect x="7" y="1" width="6" height="2" fill="#ffffff"/>
+      <rect x="4" y="3" width="13" height="2" fill="#ffffff"/>
+      <rect x="1" y="5" width="20" height="3" fill="#ffffff"/>
+    </svg>
+  </div>
+
+  <!-- 草地搖擺小花 -->
+  <div class="flowers">
+    <span class="flower">🌼</span>
+    <span class="flower">🌸</span>
+    <span class="flower">🌷</span>
+    <span class="flower">🌼</span>
+  </div>
+
+  <!-- 中央舞台：放大版橘貓 + 刻度水杯 + 放大版狗狗 -->
+  <div class="stage">
+    <!-- 像素橘貓（32x32 精細網格：具備三根細鬍鬚與翹尾巴） -->
+    <div class="pet-wrapper" id="catWrapper" onclick="petInteract('cat')" title="點點橘貓">
+      <div class="heart-bubble" id="catHeart">喵～❤️</div>
+      <svg width="144" height="144" viewBox="0 0 32 32" shape-rendering="crispEdges">
+        <!-- 貓耳朵 -->
+        <rect x="7" y="4" width="4" height="4" fill="#ff9f1c"/>
+        <rect x="21" y="4" width="4" height="4" fill="#ff9f1c"/>
+        <rect x="8" y="5" width="2" height="2" fill="#ffbf69"/>
+        <rect x="22" y="5" width="2" height="2" fill="#ffbf69"/>
+        <!-- 頭部與身體 -->
+        <rect x="6" y="8" width="20" height="11" fill="#ff9f1c"/>
+        <rect x="8" y="19" width="16" height="10" fill="#ff9f1c"/>
+        <!-- 額頭虎斑條紋 -->
+        <rect x="15" y="8" width="2" height="3" fill="#d97706"/>
+        <rect x="12" y="8" width="1" height="2" fill="#d97706"/>
+        <rect x="19" y="8" width="1" height="2" fill="#d97706"/>
+        <!-- 眼睛與粉紅小鼻 -->
+        <rect x="10" y="12" width="2" height="3" fill="#2c2137"/>
+        <rect x="20" y="12" width="2" height="3" fill="#2c2137"/>
+        <rect x="15" y="15" width="2" height="2" fill="#ff6b6b"/>
+        <!-- 左側三根細鬍鬚 -->
+        <rect x="2" y="12" width="3" height="1" fill="#2c2137"/>
+        <rect x="1" y="14" width="4" height="1" fill="#2c2137"/>
+        <rect x="2" y="16" width="3" height="1" fill="#2c2137"/>
+        <!-- 右側三根細鬍鬚 -->
+        <rect x="27" y="12" width="3" height="1" fill="#2c2137"/>
+        <rect x="27" y="14" width="4" height="1" fill="#2c2137"/>
+        <rect x="27" y="16" width="3" height="1" fill="#2c2137"/>
+        <!-- 翹起來的貓咪尾巴 -->
+        <rect x="24" y="25" width="3" height="2" fill="#ff9f1c"/>
+        <rect x="26" y="22" width="2" height="4" fill="#ff9f1c"/>
+        <rect x="27" y="18" width="2" height="5" fill="#ff9f1c"/>
+        <rect x="26" y="16" width="2" height="2" fill="#d97706"/>
+        <!-- 白肚肚與白襪小腳 -->
+        <rect x="12" y="21" width="8" height="6" fill="#fff3e0"/>
+        <rect x="8" y="29" width="4" height="2" fill="#ffffff"/>
+        <rect x="20" y="29" width="4" height="2" fill="#ffffff"/>
+      </svg>
+    </div>
+
+    <!-- 1/4 刻度水杯 -->
+    <div class="cup-area">
+      <div class="cup">
+        <div class="water-fill" id="waterFill"></div>
+        <div class="tick tick-1"></div>
+        <div class="tick tick-2"></div>
+        <div class="tick tick-3"></div>
+      </div>
+      <div class="cup-text" id="cupPercent">0 / 4 杯</div>
+    </div>
+
+    <!-- 像素狗狗（放大版） -->
+    <div class="pet-wrapper" id="dogWrapper" onclick="petInteract('dog')" title="點點狗狗">
+      <div class="heart-bubble" id="dogHeart">汪！❤️</div>
+      <svg width="136" height="136" viewBox="0 0 16 16" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="3" height="2" fill="#e09f3e"/>
+        <rect x="11" y="2" width="3" height="2" fill="#e09f3e"/>
+        <rect x="3" y="4" width="10" height="6" fill="#e09f3e"/>
+        <rect x="4" y="10" width="8" height="5" fill="#e09f3e"/>
+        <rect x="4" y="7" width="8" height="3" fill="#fff8e7"/>
+        <rect x="6" y="10" width="4" height="4" fill="#fff8e7"/>
+        <rect x="5" y="5" width="1" height="2" fill="#2c2137"/>
+        <rect x="10" y="5" width="1" height="2" fill="#2c2137"/>
+        <rect x="7" y="7" width="2" height="1" fill="#2c2137"/>
+        <rect x="12" y="11" width="2" height="2" fill="#e09f3e"/>
+        <rect x="4" y="14" width="2" height="1" fill="#ffffff"/>
+        <rect x="10" y="14" width="2" height="1" fill="#ffffff"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- 底部操作按鈕 -->
+  <div class="controls">
+    <button class="btn-main" onclick="addWater(500)">💧 喝一杯水 (+500 ml)</button>
+    <div class="btn-sub-row">
+      <button class="btn-sub" onclick="addWater(-500)">↩️ 減去 500 ml</button>
+      <button class="btn-sub btn-reset" id="resetBtn" onclick="confirmReset()">🗑️ 今日歸零</button>
+    </div>
+  </div>
+
+  <!-- 達標慶祝畫面 -->
+  <div class="celebration-overlay" id="celebrationModal">
+    <div class="celebration-card">
+      <div style="font-size:32px;margin-bottom:6px;">🎉🐱🐶🎉</div>
+      <h2 class="mission-title">任務完成！<br>MISSION COMPLETE!</h2>
+      <p class="mission-sub">你已經喝滿 2000ml，橘貓跟狗狗都活力滿滿！</p>
+      <div class="modal-btns">
+        <button class="btn-main" onclick="drinkOneMore()">🥤 繼續喝一杯 (+500 ml)</button>
+        <button class="btn-sub" onclick="closeModal()">關閉慶祝畫面</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let totalWater = 0;
+  let hasCelebrated = false;
+  let resetConfirmState = false;
+  let resetTimer = null;
+  let sunSmileTimer = null;
+  const dailyGoal = 2000;
+
+  // Web Audio 音效合成器
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  function playTone(freq, type, duration, delay = 0) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration);
+  }
+
+  // 點擊太陽互動：出現像素笑臉 + 旋轉光芒 + 陽光音效
+  function sunInteract() {
+    const sunEl = document.getElementById('sunEl');
+    const sunFace = document.getElementById('sunFace');
+
+    sunFace.style.display = 'inline';
+    sunEl.classList.remove('sun-spin');
+    void sunEl.offsetWidth;
+    sunEl.classList.add('sun-spin');
+
+    // 清脆陽光高音音效
+    playTone(587.33, 'sine', 0.1, 0);
+    playTone(880, 'sine', 0.16, 0.08);
+
+    clearTimeout(sunSmileTimer);
+    sunSmileTimer = setTimeout(() => {
+      sunFace.style.display = 'none';
+      sunEl.classList.remove('sun-spin');
+    }, 2200);
+  }
+
+  // 點擊雲朵互動：隨機掉落像素金幣或飛出像素小鳥
+  function cloudInteract(event) {
+    const container = document.getElementById('gameContainer');
+    const rect = container.getBoundingClientRect();
+    const x = event.clientX - rect.left - 14;
+    const y = event.clientY - rect.top - 10;
+
+    const isCoin = Math.random() < 0.5;
+    const el = document.createElement('div');
+    el.style.left = Math.max(10, Math.min(x, rect.width - 44)) + 'px';
+    el.style.top = Math.max(70, y) + 'px';
+
+    if (isCoin) {
+      el.className = 'sky-coin';
+      el.innerHTML = `
+        <svg width="28" height="28" viewBox="0 0 12 12" shape-rendering="crispEdges">
+          <rect x="4" y="1" width="4" height="10" fill="#2c2137"/>
+          <rect x="2" y="3" width="8" height="6" fill="#2c2137"/>
+          <rect x="3" y="2" width="6" height="8" fill="#ffd426"/>
+          <rect x="4" y="2" width="4" height="8" fill="#ffe869"/>
+          <rect x="5" y="4" width="2" height="4" fill="#f59e0b"/>
+        </svg>
+      `;
+      // 金幣叮咚音效
+      playTone(987.77, 'square', 0.07, 0);
+      playTone(1318.51, 'square', 0.18, 0.07);
+    } else {
+      el.className = 'sky-bird';
+      el.innerHTML = `
+        <svg width="32" height="26" viewBox="0 0 14 11" shape-rendering="crispEdges">
+          <!-- 像素小鳥 -->
+          <rect x="5" y="2" width="4" height="2" fill="#ff7b54"/>
+          <rect x="3" y="4" width="7" height="4" fill="#ff7b54"/>
+          <rect x="1" y="5" width="2" height="2" fill="#e84a5f"/>
+          <rect x="10" y="4" width="2" height="1" fill="#ffd166"/>
+          <rect x="8" y="3" width="1" height="1" fill="#2c2137"/>
+          <rect x="4" y="2" width="3" height="2" fill="#ffb26b"/>
+        </svg>
+      `;
+      // 小鳥啾啾音效
+      playTone(1567.98, 'sine', 0.06, 0);
+      playTone(2093.00, 'sine', 0.08, 0.07);
+      playTone(1760.00, 'sine', 0.09, 0.15);
+    }
+
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 1800);
+  }
+
+  // 模擬柔和貓咪「喵～嗚」聲線
+  function playMeowSound() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.16);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.42);
+    osc.frequency.exponentialRampToValueAtTime(440, now + 0.62);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(1100, now);
+    filter.Q.setValueAtTime(2.2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.32, now + 0.08);
+    gain.gain.linearRampToValueAtTime(0.24, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.66);
+  }
+
+  // 模擬小狗短促「汪！」聲線
+  function playBarkSound() {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const now = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    const filter = audioCtx.createBiquadFilter();
+    const gain = audioCtx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(420, now + 0.04);
+    osc.frequency.exponentialRampToValueAtTime(135, now + 0.19);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(950, now);
+    filter.frequency.exponentialRampToValueAtTime(350, now + 0.19);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.35, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.21);
+
+    const bufferSize = audioCtx.sampleRate * 0.12;
+    const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+    const data = noiseBuffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+
+    const noise = audioCtx.createBufferSource();
+    noise.buffer = noiseBuffer;
+
+    const noiseFilter = audioCtx.createBiquadFilter();
+    noiseFilter.type = 'bandpass';
+    noiseFilter.frequency.setValueAtTime(750, now);
+
+    const noiseGain = audioCtx.createGain();
+    noiseGain.gain.setValueAtTime(0.14, now);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+    noise.connect(noiseFilter);
+    noiseFilter.connect(noiseGain);
+    noiseGain.connect(audioCtx.destination);
+
+    noise.start(now);
+    noise.stop(now + 0.13);
+  }
+
+  // 更新畫面與水杯水位
+  function updateUI() {
+    document.getElementById('totalText').textContent = totalWater;
+    const fillPercent = Math.min((totalWater / dailyGoal) * 100, 100);
+    document.getElementById('waterFill').style.height = fillPercent + '%';
+    document.getElementById('cupPercent').textContent = `${Math.floor(totalWater / 500)} / 4 杯`;
+    document.getElementById('bonusBadge').style.display = totalWater >= dailyGoal ? 'inline-block' : 'none';
+  }
+
+  // 增減飲水量
+  function addWater(amount) {
+    if (amount < 0 && totalWater <= 0) return;
+    totalWater = Math.max(0, totalWater + amount);
+    updateUI();
+
+    if (amount > 0) {
+      playTone(523.25, 'sine', 0.12, 0);
+      playTone(659.25, 'sine', 0.18, 0.08);
+      triggerPetJump('cat', '開心！❤️');
+      triggerPetJump('dog', '好棒！❤️');
+      if (totalWater >= dailyGoal && !hasCelebrated) {
+        hasCelebrated = true;
+        showCelebration();
+      }
+    } else {
+      playTone(300, 'triangle', 0.15, 0);
+      if (totalWater < dailyGoal) hasCelebrated = false;
+    }
+  }
+
+  // 達標後繼續喝一杯
+  function drinkOneMore() {
+    closeModal();
+    addWater(500);
+  }
+
+  // 顯示慶祝畫面與勝利音效
+  function showCelebration() {
+    document.getElementById('celebrationModal').style.display = 'flex';
+    playTone(523.25, 'triangle', 0.12, 0);
+    playTone(659.25, 'triangle', 0.12, 0.12);
+    playTone(783.99, 'triangle', 0.12, 0.24);
+    playTone(1046.5, 'triangle', 0.35, 0.36);
+    spawnConfetti();
+  }
+
+  function closeModal() {
+    document.getElementById('celebrationModal').style.display = 'none';
+  }
+
+  // 寵物跳躍與對話氣泡特效
+  function triggerPetJump(pet, customText) {
+    const wrapper = document.getElementById(pet + 'Wrapper');
+    const heart = document.getElementById(pet + 'Heart');
+    if (customText) {
+      heart.textContent = customText;
+    }
+    wrapper.classList.remove('pet-jump');
+    heart.classList.remove('heart-float');
+    void wrapper.offsetWidth;
+    wrapper.classList.add('pet-jump');
+    heart.classList.add('heart-float');
+  }
+
+  // 點擊寵物互動：擬真貓叫與狗吠
+  function petInteract(pet) {
+    if (pet === 'cat') {
+      triggerPetJump('cat', '喵～❤️');
+      playMeowSound();
+    } else {
+      triggerPetJump('dog', '汪！❤️');
+      playBarkSound();
+    }
+  }
+
+  // 雙重確認歸零防誤觸
+  function confirmReset() {
+    const btn = document.getElementById('resetBtn');
+    if (!resetConfirmState) {
+      resetConfirmState = true;
+      btn.textContent = '⚠️ 確定歸零？';
+      btn.style.background = '#e84a5f';
+      btn.style.color = '#ffffff';
+      resetTimer = setTimeout(() => {
+        resetConfirmState = false;
+        btn.textContent = '🗑️ 今日歸零';
+        btn.style.background = '#ffb4a2';
+        btn.style.color = '#2c2137';
+      }, 3000);
+    } else {
+      clearTimeout(resetTimer);
+      resetConfirmState = false;
+      btn.textContent = '🗑️ 今日歸零';
+      btn.style.background = '#ffb4a2';
+      btn.style.color = '#2c2137';
+      totalWater = 0;
+      hasCelebrated = false;
+      updateUI();
+      playTone(250, 'triangle', 0.2, 0);
+    }
+  }
+
+  // 達標彩帶飄落
+  function spawnConfetti() {
+    const container = document.getElementById('gameContainer');
+    const colors = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93'];
+    for (let i = 0; i < 36; i++) {
+      const conf = document.createElement('div');
+      conf.className = 'confetti';
+      conf.style.left = Math.random() * 100 + '%';
+      conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+      conf.style.animationDuration = (Math.random() * 1.5 + 1.5) + 's';
+      container.appendChild(conf);
+      setTimeout(() => conf.remove(), 3000);
+    }
+  }
+</script>
+
+</body>
+</html>
